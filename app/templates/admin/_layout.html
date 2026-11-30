@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% from "_ui.html" import icon %}
+{% block content %}
+{% set endpoint = request.endpoint or '' %}
+{% set pages = [('admin.dashboard', 'Overview', 'grid', None),
+                ('admin.verify_list', 'NGO verification', 'shield', nav_counts.verify),
+                ('admin.people', 'People', 'users', nav_counts.people),
+                ('admin.donations', 'Donations', 'list', nav_counts.donations)] %}
+<div class="admin">
+  <aside class="side">
+    <p class="side-title">Admin</p>
+    <nav aria-label="Admin pages">
+      {% for ep, text, ic, n in pages %}
+      <a href="{{ url_for(ep) }}" {% if endpoint == ep %}aria-current="page"{% endif %}
+         {% if ep == 'admin.verify_list' and n %}class="needs"{% endif %}>
+        <span class="side-icon">{{ icon(ic, 18) }}</span><span class="side-text">{{ text }}</span>
+        {% if n is not none %}<span class="side-count">{{ n }}</span>{% endif %}
+      </a>
+      {% endfor %}
+    </nav>
+  </aside>
+  <section class="admin-main">
+    {% block admin_content %}{% endblock %}
+  </section>
+</div>
+{% endblock %}

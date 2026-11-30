@@ -1,0 +1,51 @@
+{% extends "admin/_layout.html" %}
+{% from "_ui.html" import icon, initial %}
+{% block title %}NGO verification | Smart Food Rescue{% endblock %}
+{% block admin_content %}
+<div class="page-head">
+  <div><h1>NGO verification</h1><p>Check each NGO's certificate before letting them request food.</p></div>
+</div>
+
+<div class="section-head"><h2>Waiting for you</h2></div>
+{% if pending %}
+<div class="verify-grid">
+  {% for u in pending %}
+  <article class="verify-card">
+    <div class="person">{{ initial(u.organization) }}<div><strong>{{ u.organization }}</strong><br><span class="muted">{{ u.name }}</span></div></div>
+    <ul class="facts">
+      <li>{{ icon('phone') }} {{ u.phone or 'No phone' }}</li>
+      <li>{{ u.email }}</li>
+    </ul>
+    <p class="muted small-note">Registered {{ u.created_at | pickup }}</p>
+    <div class="actions">
+      {% if u.verification_doc_key %}<a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="{{ file_url(u.verification_doc_key) }}">View certificate</a>{% endif %}
+      <form method="post" action="{{ url_for('admin.verify', user_id=u.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-primary btn-sm">Verify NGO</button></form>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty">
+  <div class="plate-empty"></div>
+  <h3>All NGOs are verified</h3>
+  <p>New NGOs appear here as soon as they register with their certificate.</p>
+</div>
+{% endif %}
+
+<div class="section-head" style="margin-top:2.5rem"><h2>Verified NGOs</h2></div>
+<div class="table-wrap"><table>
+  <thead><tr><th>NGO</th><th>Contact</th><th>Email</th><th>Status</th><th><span class="sr-only">Certificate</span></th></tr></thead>
+  <tbody>
+  {% for u in verified %}
+  <tr><td><div class="person">{{ initial(u.organization) }}<span>{{ u.organization }}</span></div></td>
+      <td>{{ u.name }}</td><td>{{ u.email }}</td>
+      <td>{% if u.active %}<span class="pill pill-verified">Verified</span>{% else %}<span class="pill pill-off">Deactivated</span>{% endif %}</td>
+      <td style="text-align:right">{% if u.verification_doc_key %}<a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="{{ file_url(u.verification_doc_key) }}">Certificate</a>{% endif %}</td></tr>
+  {% else %}
+  <tr><td colspan="5" class="muted">No verified NGOs yet.</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% endblock %}
