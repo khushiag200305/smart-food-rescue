@@ -4,7 +4,7 @@ from . import metrics, notifications
 from .db import commit, execute, query
 from .security import login_required
 from .storage import allowed_file, delete_file, upload_file
-from .utils import FMT, now_local, now_str, parse_form_datetime
+from .utils import FMT, is_expired, now_local, now_str, parse_form_datetime
 
 bp = Blueprint("donor", __name__, url_prefix="/donor")
 
@@ -33,7 +33,31 @@ def dashboard():
     by_listing = {}
     for r in reqs:
         by_listing.setdefault(r["food_id"], []).append(r)
-    return render_template("donor/dashboard.html", listings=listings, requests=by_listing)
+
+    def tab_of(l):
+        if l["status"] == "completed":
+            return "done"
+        if l["status"] == "expired" or is_expired(l):
+            return "expired"
+        if l["status"] == "picked_up" or any(r["status"] == "pending" for r in by_listing.get(l["id"], [])):
+            return "action"
+        return "active"
+
+    for l in listings:
+        l["tab"] = tab_of(l)
+    counts = {key: sum(1 for l in listings if l["tab"] == key) for key in ("action", "active", "done", "expired")}
+    counts["all"] = len(listings)
+    tab = request.args.get("tab", "all")
+    if tab not in counts:
+        tab = "all"
+    shown = listings if tab == "all" else [l for l in listings if l["tab"] == tab]
+    mine = {
+        "meals": sum(l["quantity"] for l in listings if l["status"] == "completed"),
+        "completed": counts["done"],
+        "ngos": len({r["ngo_id"] for r in reqs if r["status"] == "approved"}),
+    }
+    return render_template("donor/dashboard.html", listings=shown, requests=by_listing,
+                           tab=tab, counts=counts, mine=mine, total=len(listings))
 
 
 @bp.route("/new", methods=["GET", "POST"])

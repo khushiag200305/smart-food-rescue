@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "_ui.html" import icon, food_tag, track, plate, initial %}
+{% from "_ui.html" import tabs with context %}
 {% block title %}My donations | Smart Food Rescue{% endblock %}
 {% block content %}
 <div class="page-head">
@@ -7,7 +8,26 @@
   <a class="btn btn-primary" href="{{ url_for('donor.new_listing') }}">{{ icon('plus') }} Donate food</a>
 </div>
 
-{% if not listings %}
+{% if total %}
+<section class="mine" aria-label="Your numbers">
+  <div><strong>{{ mine.meals }}</strong><span>meals you've donated</span></div>
+  <div><strong>{{ mine.completed }}</strong><span>donations collected</span></div>
+  <div><strong>{{ mine.ngos }}</strong><span>NGOs you've helped</span></div>
+</section>
+{{ tabs([('all', 'All', counts.all), ('action', 'Needs action', counts.action), ('active', 'In progress', counts.active),
+         ('done', 'Completed', counts.done), ('expired', 'Expired', counts.expired)], tab, label='Filter donations') }}
+{% endif %}
+
+{% if total and not listings %}
+  <div class="empty">
+    <div class="plate-empty"></div>
+    <h3>{{ {'action': 'Nothing needs you right now', 'active': 'Nothing in progress', 'done': 'No collected donations yet', 'expired': 'Nothing has expired'}.get(tab, 'Nothing here') }}</h3>
+    <p>{{ {'action': 'New NGO requests and pickups to confirm will show up here.', 'done': 'Donations appear here once you confirm the NGO collected them.'}.get(tab, 'Try another tab.') }}</p>
+    <a class="btn btn-ghost" href="{{ url_for('donor.dashboard') }}">Show all donations</a>
+  </div>
+{% endif %}
+
+{% if not total %}
   <div class="empty">
     <div class="plate-empty"></div>
     <h3>Your plate is empty</h3>

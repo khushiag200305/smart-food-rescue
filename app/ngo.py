@@ -3,7 +3,9 @@ from flask import Blueprint, abort, current_app, flash, g, redirect, render_temp
 from . import metrics, notifications
 from .db import commit, execute, query
 from .security import login_required
-from .utils import now_local, now_str, to_dt
+from datetime import timedelta
+
+from .utils import FMT, now_local, now_str, to_dt
 
 bp = Blueprint("ngo", __name__, url_prefix="/ngo")
 
@@ -14,6 +16,8 @@ def browse():
     location = request.args.get("location", "").strip()
     food_type = request.args.get("food_type", "")
     min_qty = request.args.get("min_qty", type=int)
+    soon = request.args.get("soon") == "1"
+    sort = request.args.get("sort", "soonest")
 
     sql = ("SELECT f.*, u.organization AS donor_org, u.phone AS donor_phone, "
            "(SELECT status FROM pickup_requests r WHERE r.food_id = f.id AND r.ngo_id = ?) AS my_request "
@@ -29,9 +33,13 @@ def browse():
     if min_qty:
         sql += " AND f.quantity >= ?"
         args.append(min_qty)
-    sql += " ORDER BY f.available_until ASC"
+    if soon:
+        sql += " AND f.available_until <= ?"
+        args.append((now_local() + timedelta(hours=2)).strftime(FMT))
+    sql += " ORDER BY f.quantity DESC, f.available_until ASC" if sort == "meals" else " ORDER BY f.available_until ASC"
 
-    return render_template("ngo/browse.html", listings=query(sql, tuple(args)), filters=request.args)
+    return render_template("ngo/browse.html", listings=query(sql, tuple(args)), filters=request.args,
+                           soon=soon, sort=sort)
 
 
 @bp.route("/request/<int:food_id>", methods=["POST"])
@@ -77,7 +85,23 @@ def my_requests():
         "JOIN users u ON u.id = f.donor_id WHERE r.ngo_id = ? ORDER BY r.created_at DESC",
         (g.user["id"],),
     )
-    return render_template("ngo/requests.html", requests=reqs)
+
+    def tab_of(r):
+        if r["status"] == "pending":
+            return "waiting"
+        if r["status"] == "rejected":
+            return "declined"
+        return "collected" if r["listing_status"] in ("picked_up", "completed") else "approved"
+
+    for r in reqs:
+        r["tab"] = tab_of(r)
+    counts = {key: sum(1 for r in reqs if r["tab"] == key) for key in ("waiting", "approved", "collected", "declined")}
+    counts["all"] = len(reqs)
+    tab = request.args.get("tab", "all")
+    if tab not in counts:
+        tab = "all"
+    shown = reqs if tab == "all" else [r for r in reqs if r["tab"] == tab]
+    return render_template("ngo/requests.html", requests=shown, tab=tab, counts=counts, total=len(reqs))
 
 
 @bp.route("/requests/<int:req_id>/picked-up", methods=["POST"])
