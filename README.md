@@ -99,7 +99,10 @@ Every AWS service above is used from code or configuration in this repo:
 | ![Email notifications](docs/screenshots/emails.png) | ![CloudWatch dashboard](docs/screenshots/aws-cloudwatch-dashboard.png) |
 
 All screenshots, including IAM, SNS, SES, logs and the alarm, are in [`docs/screenshots/`](docs/screenshots/).
-A static image of the architecture is in [`docs/architecture-diagram.png`](docs/architecture-diagram.png).
+The architecture diagram was made in draw.io: [open and edit it in diagrams.net](https://app.diagrams.net/#Hkhushiag200305%2Fsmart-food-rescue%2Fmain%2Fdocs%2Farchitecture.drawio)
+(source [`docs/architecture.drawio`](docs/architecture.drawio), image [`docs/architecture-diagram.png`](docs/architecture-diagram.png)).
+
+![AWS architecture](docs/architecture-diagram.png)
 
 ## Features
 
