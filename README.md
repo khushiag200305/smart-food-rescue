@@ -88,7 +88,18 @@ Every AWS service above is used from code or configuration in this repo:
 | **EC2** | [`deploy/smartfood.service`](deploy/smartfood.service) (systemd + Gunicorn) and [`deploy/nginx.conf`](deploy/nginx.conf) |
 | **boto3 setup** | [`app/aws.py`](app/aws.py): shared clients; credentials come from the IAM role, never from code |
 
-Screenshots of the running AWS resources go in [`docs/screenshots/`](docs/screenshots/) (see the list there).
+## Screenshots of the live deployment
+
+| Website | AWS |
+|---|---|
+| ![Landing page](docs/screenshots/website-landing.png) | ![EC2](docs/screenshots/aws-ec2.png) |
+| ![NGO available food](docs/screenshots/website-ngo-browse.png) | ![RDS](docs/screenshots/aws-rds.png) |
+| ![Donor dashboard](docs/screenshots/website-donor.png) | ![S3](docs/screenshots/aws-s3.png) |
+| ![Admin overview](docs/screenshots/website-admin-overview.png) | ![Lambda with EventBridge](docs/screenshots/aws-lambda.png) |
+| ![Email notifications](docs/screenshots/emails.png) | ![CloudWatch dashboard](docs/screenshots/aws-cloudwatch-dashboard.png) |
+
+All screenshots, including IAM, SNS, SES, logs and the alarm, are in [`docs/screenshots/`](docs/screenshots/).
+A static image of the architecture is in [`docs/architecture-diagram.png`](docs/architecture-diagram.png).
 
 ## Features
 
