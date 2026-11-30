@@ -1,10 +1,8 @@
-{% extends "base.html" %}
-{% from "_ui.html" import initial %}
-{% from "_ui.html" import tabs with context %}
-{% block title %}Admin | Smart Food Rescue{% endblock %}
-{% block content %}
+{% extends "admin/_layout.html" %}
+{% block title %}Admin overview | Smart Food Rescue{% endblock %}
+{% block admin_content %}
 <div class="page-head">
-  <div><h1>Admin</h1><p>Verify NGOs, manage accounts and keep an eye on donations.</p></div>
+  <div><h1>Overview</h1><p>How the platform is doing right now.</p></div>
 </div>
 
 <section class="kpis" aria-label="Platform numbers">
@@ -13,19 +11,18 @@
   <div><strong>{{ stats.total_listings }}</strong><span>donations posted</span></div>
   <div><strong>{{ stats.donors }}</strong><span>donors</span></div>
   <div><strong>{{ stats.ngos }}</strong><span>NGOs</span></div>
-  <div{% if stats.pending_ngos %} class="attention"{% endif %}><strong>{{ stats.pending_ngos }}</strong><span>NGOs to verify</span></div>
+  <a href="{{ url_for('admin.verify_list') }}" {% if stats.pending_ngos %}class="attention"{% endif %}><strong>{{ stats.pending_ngos }}</strong><span>NGOs to verify</span></a>
 </section>
 
-{% set labels = {'available': 'Available', 'requested': 'Requested', 'approved': 'Approved', 'picked_up': 'Picked up', 'completed': 'Completed', 'expired': 'Expired'} %}
 <section class="insights">
   <div class="sheet">
     <h2>Donations by status</h2>
     {% if by_status %}
     <ul class="bars">
-      {% for key, text in labels.items() if status_counts.get(key) %}
-      <li class="bar-{{ key }}"><span>{{ text }}</span>
-        <span class="meter"><span style="width: {{ (100 * status_counts[key] / max_status) | round(0) }}%"></span></span>
-        <span class="n">{{ status_counts[key] }}</span></li>
+      {% for key, text in labels.items() if by_status.get(key) %}
+      <li class="bar-{{ key }}"><a href="{{ url_for('admin.donations', tab=key) }}">{{ text }}</a>
+        <span class="meter"><span style="width: {{ (100 * by_status[key] / max_status) | round(0) }}%"></span></span>
+        <span class="n">{{ by_status[key] }}</span></li>
       {% endfor %}
     </ul>
     {% else %}<p class="muted">No donations yet.</p>{% endif %}
@@ -42,63 +39,15 @@
   </div>
 </section>
 
-<div class="section-head"><h2>People</h2></div>
-{{ tabs([('all', 'Everyone', people_counts.all), ('donor', 'Donors', people_counts.donor), ('ngo', 'NGOs', people_counts.ngo),
-         ('verify', 'To verify', people_counts.verify)], people, param='people', label='Filter people') }}
+<div class="section-head"><h2>Latest donations</h2><a href="{{ url_for('admin.donations') }}">See all donations</a></div>
 <div class="table-wrap"><table>
-  <thead><tr><th>Name</th><th>Organisation</th><th>Email</th><th>Role</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr></thead>
+  <thead><tr><th>Food</th><th>Kitchen</th><th class="num">Meals</th><th>Posted</th><th>Status</th></tr></thead>
   <tbody>
-  {% for u in users %}
-  <tr>
-    <td><div class="person">{{ initial(u.name) }}<span>{{ u.name }}</span></div></td>
-    <td>{{ u.organization or '—' }}</td><td>{{ u.email }}</td>
-    <td>{{ {'donor': 'Donor', 'ngo': 'NGO', 'admin': 'Admin'}.get(u.role, u.role) }}</td>
-    <td>
-      {% if not u.active %}<span class="pill pill-off">Deactivated</span>
-      {% elif u.role == 'ngo' %}{% if u.is_verified %}<span class="pill pill-verified">Verified</span>{% else %}<span class="pill pill-unverified">Not verified</span>{% endif %}
-      {% else %}<span class="pill pill-verified">Active</span>{% endif %}
-    </td>
-    <td>
-      <div class="actions" style="justify-content:flex-end">
-      {% if u.role == 'ngo' and u.verification_doc_key %}
-        <a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="{{ file_url(u.verification_doc_key) }}">Certificate</a>
-      {% endif %}
-      {% if u.role == 'ngo' and not u.is_verified %}
-        <form method="post" action="{{ url_for('admin.verify', user_id=u.id) }}">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <button class="btn btn-primary btn-sm">Verify</button></form>
-      {% endif %}
-      {% if u.id != current_user.id %}
-        <form method="post" action="{{ url_for('admin.toggle_active', user_id=u.id) }}">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <button class="btn btn-sm {{ 'btn-danger' if u.active else 'btn-ghost' }}">{{ 'Deactivate' if u.active else 'Reactivate' }}</button></form>
-      {% endif %}
-      </div>
-    </td>
-  </tr>
-  {% endfor %}
-  </tbody>
-</table></div>
-
-<div class="section-head"><h2>Donations</h2></div>
-{% set status_items = [('all', 'All', status_counts.all)] %}
-{% for key, text in labels.items() if status_counts.get(key) %}{% set _ = status_items.append((key, text, status_counts[key])) %}{% endfor %}
-{{ tabs(status_items, status, param='status', label='Filter donations') }}
-<div class="table-wrap"><table>
-  <thead><tr><th>Food</th><th>Kitchen</th><th class="num">Meals</th><th>Pick up by</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr></thead>
-  <tbody>
-  {% for l in listings %}
-  <tr>
-    <td><strong>{{ l.food_name }}</strong></td><td>{{ l.donor_org }}</td><td class="num">{{ l.quantity }}</td>
-    <td>{{ l.available_until | pickup }}</td><td>{{ badge(l.status) }}</td>
-    <td>
-      <form method="post" action="{{ url_for('admin.remove_listing', food_id=l.id) }}" data-confirm="Remove this donation for everyone?" style="text-align:right">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <button class="btn btn-danger btn-sm">Remove</button></form>
-    </td>
-  </tr>
+  {% for l in recent %}
+  <tr><td><strong>{{ l.food_name }}</strong></td><td>{{ l.donor_org }}</td><td class="num">{{ l.quantity }}</td>
+      <td>{{ l.created_at | pickup }}</td><td>{{ badge(l.status) }}</td></tr>
   {% else %}
-  <tr><td colspan="6" class="muted">No donations in this tab.</td></tr>
+  <tr><td colspan="5" class="muted">No donations yet.</td></tr>
   {% endfor %}
   </tbody>
 </table></div>

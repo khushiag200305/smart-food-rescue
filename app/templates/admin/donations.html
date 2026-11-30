@@ -1,0 +1,29 @@
+{% extends "admin/_layout.html" %}
+{% from "_ui.html" import tabs with context %}
+{% block title %}Donations | Smart Food Rescue{% endblock %}
+{% block admin_content %}
+<div class="page-head">
+  <div><h1>Donations</h1><p>Every donation posted on the platform. Remove anything that shouldn't be there.</p></div>
+</div>
+{% set items = [('all', 'All', counts.all)] %}
+{% for key, text in labels.items() if counts[key] %}{% set _ = items.append((key, text, counts[key])) %}{% endfor %}
+{{ tabs(items, tab, label='Filter donations') }}
+<div class="table-wrap"><table>
+  <thead><tr><th>Food</th><th>Kitchen</th><th class="num">Meals</th><th>Pick up by</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr></thead>
+  <tbody>
+  {% for l in listings %}
+  <tr>
+    <td><strong>{{ l.food_name }}</strong></td><td>{{ l.donor_org }}</td><td class="num">{{ l.quantity }}</td>
+    <td>{{ l.available_until | pickup }}</td><td>{{ badge(l.status) }}</td>
+    <td>
+      <form method="post" action="{{ url_for('admin.remove_listing', food_id=l.id) }}" data-confirm="Remove this donation for everyone?" style="text-align:right">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-danger btn-sm">Remove</button></form>
+    </td>
+  </tr>
+  {% else %}
+  <tr><td colspan="6" class="muted">No donations in this tab.</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% endblock %}

@@ -1,0 +1,40 @@
+{% extends "admin/_layout.html" %}
+{% from "_ui.html" import initial %}
+{% from "_ui.html" import tabs with context %}
+{% block title %}People | Smart Food Rescue{% endblock %}
+{% block admin_content %}
+<div class="page-head">
+  <div><h1>People</h1><p>Everyone with an account. Deactivated accounts can't log in.</p></div>
+</div>
+{{ tabs([('all', 'Everyone', counts.all), ('donor', 'Donors', counts.donor), ('ngo', 'NGOs', counts.ngo),
+         ('off', 'Deactivated', counts.off)], tab, label='Filter people') }}
+<div class="table-wrap"><table>
+  <thead><tr><th>Name</th><th>Organisation</th><th>Email</th><th>Role</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr></thead>
+  <tbody>
+  {% for u in users %}
+  <tr>
+    <td><div class="person">{{ initial(u.name) }}<span>{{ u.name }}</span></div></td>
+    <td>{{ u.organization or '—' }}</td><td>{{ u.email }}</td>
+    <td>{{ {'donor': 'Donor', 'ngo': 'NGO', 'admin': 'Admin'}.get(u.role, u.role) }}</td>
+    <td>
+      {% if not u.active %}<span class="pill pill-off">Deactivated</span>
+      {% elif u.role == 'ngo' %}{% if u.is_verified %}<span class="pill pill-verified">Verified</span>{% else %}<span class="pill pill-unverified">Not verified</span>{% endif %}
+      {% else %}<span class="pill pill-verified">Active</span>{% endif %}
+    </td>
+    <td>
+      <div class="actions" style="justify-content:flex-end">
+      {% if u.role == 'ngo' and not u.is_verified %}<a class="btn btn-ghost btn-sm" href="{{ url_for('admin.verify_list') }}">Review</a>{% endif %}
+      {% if u.id != current_user.id %}
+        <form method="post" action="{{ url_for('admin.toggle_active', user_id=u.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-sm {{ 'btn-danger' if u.active else 'btn-ghost' }}">{{ 'Deactivate' if u.active else 'Reactivate' }}</button></form>
+      {% endif %}
+      </div>
+    </td>
+  </tr>
+  {% else %}
+  <tr><td colspan="6" class="muted">No one in this tab.</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% endblock %}

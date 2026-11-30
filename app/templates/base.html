@@ -25,7 +25,7 @@
           <a href="{{ url_for('ngo.browse') }}" {% if endpoint == 'ngo.browse' %}aria-current="page"{% endif %}>Available food</a>
           <a href="{{ url_for('ngo.my_requests') }}" {% if endpoint == 'ngo.my_requests' %}aria-current="page"{% endif %}>My requests</a>
         {% elif current_user and current_user.role == 'admin' %}
-          <a href="{{ url_for('admin.dashboard') }}" {% if endpoint == 'admin.dashboard' %}aria-current="page"{% endif %}>Admin</a>
+          <a href="{{ url_for('admin.dashboard') }}" {% if endpoint.startswith('admin.') %}aria-current="page"{% endif %}>Admin</a>
         {% endif %}
         <span class="spacer"></span>
         {% if current_user %}
