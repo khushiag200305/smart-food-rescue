@@ -1,4 +1,4 @@
-from flask import Blueprint, abort, current_app, flash, g, redirect, render_template, url_for
+from flask import Blueprint, abort, current_app, flash, g, redirect, render_template, request, url_for
 
 from . import notifications
 from .db import execute, query
@@ -21,8 +21,36 @@ def dashboard():
         "SELECT f.*, u.organization AS donor_org FROM food_listings f "
         "JOIN users u ON u.id = f.donor_id ORDER BY f.created_at DESC"
     )
-    return render_template("admin/dashboard.html", stats=stats, by_status=by_status,
-                           users=users, listings=listings)
+    top = query(
+        "SELECT u.organization AS org, COUNT(*) AS donations, "
+        "COALESCE(SUM(CASE WHEN f.status = 'completed' THEN f.quantity ELSE 0 END), 0) AS meals "
+        "FROM food_listings f JOIN users u ON u.id = f.donor_id "
+        "GROUP BY u.id, u.organization ORDER BY meals DESC, donations DESC LIMIT 5"
+    )
+
+    people = request.args.get("people", "all")
+    people_tabs = {
+        "all": lambda u: True,
+        "donor": lambda u: u["role"] == "donor",
+        "ngo": lambda u: u["role"] == "ngo",
+        "verify": lambda u: u["role"] == "ngo" and not u["is_verified"],
+    }
+    if people not in people_tabs:
+        people = "all"
+    people_counts = {k: sum(1 for u in users if f(u)) for k, f in people_tabs.items()}
+
+    status = request.args.get("status", "all")
+    status_counts = {s["status"]: s["n"] for s in by_status}
+    status_counts["all"] = len(listings)
+    if status not in status_counts:
+        status = "all"
+
+    return render_template(
+        "admin/dashboard.html", stats=stats, by_status=by_status, top=top,
+        users=[u for u in users if people_tabs[people](u)], listings=[
+            l for l in listings if status == "all" or l["status"] == status],
+        people=people, people_counts=people_counts, status=status, status_counts=status_counts,
+        max_status=max([s["n"] for s in by_status] or [1]), max_meals=max([t["meals"] for t in top] or [1]) or 1)
 
 
 @bp.route("/users/<int:user_id>/verify", methods=["POST"])

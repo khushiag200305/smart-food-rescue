@@ -74,3 +74,14 @@
 {%- endmacro %}
 
 {% macro initial(text) -%}<span class="avatar" aria-hidden="true">{{ (text or '?')[0] | upper }}</span>{%- endmacro %}
+
+{# Tab bar. items: [(key, label, count)]. Each tab is a link that keeps the other query args. #}
+{% macro tabs(items, current, param='tab', label='Filter') -%}
+<nav class="tabs" aria-label="{{ label }}">
+  {% for key, text, count in items %}
+  {%- set args = dict(request.args) -%}{%- set _ = args.update({param: key}) -%}
+  <a href="{{ url_for(request.endpoint, **args) }}" {% if key == current %}aria-current="true"{% endif %}>
+    {{ text }}<span class="count">{{ count }}</span></a>
+  {% endfor %}
+</nav>
+{%- endmacro %}

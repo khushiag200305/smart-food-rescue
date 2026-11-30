@@ -55,3 +55,8 @@ if (countdowns.length) {
   };
   setInterval(tick, 60000);
 }
+
+// Sort menus submit as soon as they change
+document.querySelectorAll("select[data-autosubmit]").forEach((select) => {
+  select.addEventListener("change", () => select.form.submit());
+});

@@ -23,8 +23,33 @@
     </select></label>
   <label><span class="sr-only">Minimum meals</span>
     <input type="number" min="1" name="min_qty" placeholder="Min. meals" value="{{ filters.get('min_qty', '') }}"></label>
+  {% if sort == 'meals' %}<input type="hidden" name="sort" value="meals">{% endif %}
+  {% if soon %}<input type="hidden" name="soon" value="1">{% endif %}
   <button class="btn btn-primary">Search</button>
 </form>
+
+{% macro chip(text, on, params) -%}
+{%- set args = dict(request.args) -%}
+{%- for k, v in params.items() -%}{%- if on -%}{%- set _ = args.pop(k, None) -%}{%- else -%}{%- set _ = args.update({k: v}) -%}{%- endif -%}{%- endfor -%}
+<a class="chip" href="{{ url_for('ngo.browse', **args) }}" aria-pressed="{{ 'true' if on else 'false' }}">{{ text }}</a>
+{%- endmacro %}
+<div class="chips">
+  <span class="label">Quick filters</span>
+  {{ chip('Ending within 2 hours', soon, {'soon': '1'}) }}
+  {{ chip('Veg only', filters.get('food_type') == 'veg', {'food_type': 'veg'}) }}
+  {{ chip('Non-veg only', filters.get('food_type') == 'non-veg', {'food_type': 'non-veg'}) }}
+  {{ chip('30+ meals', filters.get('min_qty') == '30', {'min_qty': '30'}) }}
+  <form class="sort" method="get">
+    {% for k, v in request.args.items() if k != 'sort' %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+    <label for="sort" class="label">Sort by</label>
+    <select id="sort" name="sort" data-autosubmit>
+      <option value="soonest" {% if sort != 'meals' %}selected{% endif %}>Soonest pickup</option>
+      <option value="meals" {% if sort == 'meals' %}selected{% endif %}>Most meals</option>
+    </select>
+    <noscript><button class="btn btn-ghost btn-sm">Sort</button></noscript>
+  </form>
+</div>
+{% if listings %}<p class="results">{{ listings | length }} donation{{ '' if listings | length == 1 else 's' }} waiting{% if soon %}, ending within 2 hours{% endif %}</p>{% endif %}
 
 {% if listings %}
 <div class="menu">
@@ -48,8 +73,8 @@
 <div class="empty">
   <div class="plate-empty"></div>
   <h3>No food matches right now</h3>
-  <p>{% if filters.get('location') or filters.get('food_type') or filters.get('min_qty') %}Try clearing a filter, or check back later.{% else %}New donations appear here as soon as kitchens post them.{% endif %}</p>
-  {% if filters.get('location') or filters.get('food_type') or filters.get('min_qty') %}<a class="btn btn-ghost" href="{{ url_for('ngo.browse') }}">Clear filters</a>{% endif %}
+  <p>{% if filters.get('location') or filters.get('food_type') or filters.get('min_qty') or soon %}Try clearing a filter, or check back later.{% else %}New donations appear here as soon as kitchens post them.{% endif %}</p>
+  {% if filters.get('location') or filters.get('food_type') or filters.get('min_qty') or soon %}<a class="btn btn-ghost" href="{{ url_for('ngo.browse') }}">Clear filters</a>{% endif %}
 </div>
 {% endif %}
 {% endblock %}

@@ -1,11 +1,17 @@
 {% extends "base.html" %}
 {% from "_ui.html" import icon, track, plate %}
+{% from "_ui.html" import tabs with context %}
 {% block title %}My requests | Smart Food Rescue{% endblock %}
 {% block content %}
 <div class="page-head">
   <div><h1>My requests</h1><p>Once a kitchen approves you, its phone number appears here.</p></div>
   <a class="btn btn-ghost" href="{{ url_for('ngo.browse') }}">See available food</a>
 </div>
+
+{% if total %}
+{{ tabs([('all', 'All', counts.all), ('waiting', 'Waiting', counts.waiting), ('approved', 'Approved', counts.approved),
+         ('collected', 'Collected', counts.collected), ('declined', 'Not approved', counts.declined)], tab, label='Filter requests') }}
+{% endif %}
 
 <div class="stack">
 {% for r in requests %}
@@ -37,12 +43,21 @@
     </div>
   </article>
 {% else %}
+  {% if total %}
+  <div class="empty">
+    <div class="plate-empty"></div>
+    <h3>No requests in this tab</h3>
+    <p>Try another tab, or look for new food.</p>
+    <a class="btn btn-ghost" href="{{ url_for('ngo.my_requests') }}">Show all requests</a>
+  </div>
+  {% else %}
   <div class="empty">
     <div class="plate-empty"></div>
     <h3>You haven't requested any food yet</h3>
     <p>Pick something you can collect before its pickup time.</p>
     <a class="btn btn-primary" href="{{ url_for('ngo.browse') }}">See available food</a>
   </div>
+  {% endif %}
 {% endfor %}
 </div>
 {% endblock %}

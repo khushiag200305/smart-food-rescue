@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "_ui.html" import initial %}
+{% from "_ui.html" import tabs with context %}
 {% block title %}Admin | Smart Food Rescue{% endblock %}
 {% block content %}
 <div class="page-head">
@@ -15,13 +16,35 @@
   <div{% if stats.pending_ngos %} class="attention"{% endif %}><strong>{{ stats.pending_ngos }}</strong><span>NGOs to verify</span></div>
 </section>
 
-{% if by_status %}
-<div class="status-mix">
-  {% for s in by_status %}<span class="pill pill-{{ s.status }}">{{ badge(s.status) | striptags }}: {{ s.n }}</span>{% endfor %}
-</div>
-{% endif %}
+{% set labels = {'available': 'Available', 'requested': 'Requested', 'approved': 'Approved', 'picked_up': 'Picked up', 'completed': 'Completed', 'expired': 'Expired'} %}
+<section class="insights">
+  <div class="sheet">
+    <h2>Donations by status</h2>
+    {% if by_status %}
+    <ul class="bars">
+      {% for key, text in labels.items() if status_counts.get(key) %}
+      <li class="bar-{{ key }}"><span>{{ text }}</span>
+        <span class="meter"><span style="width: {{ (100 * status_counts[key] / max_status) | round(0) }}%"></span></span>
+        <span class="n">{{ status_counts[key] }}</span></li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="muted">No donations yet.</p>{% endif %}
+  </div>
+  <div class="sheet">
+    <h2>Top kitchens</h2>
+    {% if top %}
+    <ol class="leaders">
+      {% for t in top %}
+      <li><span>{{ t.org }}<br><small>{{ t.donations }} donation{{ '' if t.donations == 1 else 's' }}</small></span><strong>{{ t.meals }} meals</strong></li>
+      {% endfor %}
+    </ol>
+    {% else %}<p class="muted">No donations yet.</p>{% endif %}
+  </div>
+</section>
 
 <div class="section-head"><h2>People</h2></div>
+{{ tabs([('all', 'Everyone', people_counts.all), ('donor', 'Donors', people_counts.donor), ('ngo', 'NGOs', people_counts.ngo),
+         ('verify', 'To verify', people_counts.verify)], people, param='people', label='Filter people') }}
 <div class="table-wrap"><table>
   <thead><tr><th>Name</th><th>Organisation</th><th>Email</th><th>Role</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr></thead>
   <tbody>
@@ -58,6 +81,9 @@
 </table></div>
 
 <div class="section-head"><h2>Donations</h2></div>
+{% set status_items = [('all', 'All', status_counts.all)] %}
+{% for key, text in labels.items() if status_counts.get(key) %}{% set _ = status_items.append((key, text, status_counts[key])) %}{% endfor %}
+{{ tabs(status_items, status, param='status', label='Filter donations') }}
 <div class="table-wrap"><table>
   <thead><tr><th>Food</th><th>Kitchen</th><th class="num">Meals</th><th>Pick up by</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr></thead>
   <tbody>
@@ -72,7 +98,7 @@
     </td>
   </tr>
   {% else %}
-  <tr><td colspan="6" class="muted">No donations yet.</td></tr>
+  <tr><td colspan="6" class="muted">No donations in this tab.</td></tr>
   {% endfor %}
   </tbody>
 </table></div>
